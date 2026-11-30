@@ -53,6 +53,7 @@ from vllm.tokenizers.detokenizer_utils import decode_token_ids_with_offsets
 from vllm.tokenizers.hf import (
     batch_decode_singleton_tokens,
     encode_with_special_tokens_mask,
+    get_tokenizer_component_config,
     hf_singleton_text_mismatch,
 )
 from vllm.utils.async_utils import make_async, merge_async_iterators
@@ -123,9 +124,14 @@ def _has_untrimmed_source_offsets(tokenizer: TokenizerLike) -> bool:
         return False
     try:
         processor = backend.post_processor
-        processors = [json.loads(processor.__getstate__())] if processor else []
     except (AttributeError, TypeError, ValueError):
         return False
+    if processor is None:
+        return True
+    config = get_tokenizer_component_config(processor)
+    if config is None:
+        return False
+    processors = [config]
     while processors:
         config = processors.pop()
         if config.get("trim_offsets", False):

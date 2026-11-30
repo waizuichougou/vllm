@@ -169,6 +169,23 @@ def test_echo_tokenization_retains_source_offsets(tmp_path, text, options, retai
         renderer.shutdown()
 
 
+def test_echo_offsets_with_nonserializable_python_decoder():
+    class LiteralDecoder:
+        def decode_chain(self, tokens):
+            return tokens
+
+    tokenizer = _normalized_tokenizer()
+    tokenizer.backend_tokenizer.decoder = decoders.Decoder.custom(LiteralDecoder())
+    text = "éx"
+    ids = [3, 4]
+    assert tokenizer.decode(ids) == text
+    prompt = tokens_input(ids, prompt=text)
+    prompt["prompt_token_offsets"] = [(0, 1), (1, 2)]
+    assert _get_prompt_text_offsets(
+        tokenizer, ids, text, prompt_input=prompt, source_text=text
+    ) == [0, 1, 2]
+
+
 @pytest.mark.parametrize("reject", [TypeError, ValueError, NotImplementedError, None])
 def test_echo_with_custom_fast_tokenizer_without_offsets(monkeypatch, reject):
     tokenizer = _normalized_tokenizer()

@@ -57,6 +57,16 @@ def _has_standard_hf_decode(tokenizer: TokenizerLike) -> TypeGuard[TokenizersBac
     )
 
 
+def get_tokenizer_component_config(component) -> dict | None:
+    """Native tokenizer components expose JSON state; custom ones need not."""
+    try:
+        config = json.loads(component.__getstate__())
+    except Exception:
+        # tokenizers raises a plain Exception for non-serializable Python decoders.
+        return None
+    return config if isinstance(config, dict) else None
+
+
 def hf_singleton_text_mismatch(
     tokenizer: TokenizerLike, token_ids: list[int], text: str
 ) -> bool:
@@ -69,10 +79,10 @@ def hf_singleton_text_mismatch(
     ):
         return False
     backend = tokenizer.backend_tokenizer
-    try:
-        steps = [json.loads(backend.decoder.__getstate__())]
-    except (AttributeError, TypeError, ValueError):
+    config = get_tokenizer_component_config(backend.decoder)
+    if config is None:
         return False
+    steps = [config]
     ignored = {" "}
     while steps:
         step = steps.pop()
