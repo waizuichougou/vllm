@@ -413,6 +413,12 @@ class OffloadingManager(ABC):
         """
         pass
 
+    def on_load_failed(
+        self, keys: Collection[OffloadKey], req_context: ReqContext
+    ) -> None:
+        """Discard stale lookup information before completing a failed load."""
+        return
+
     def complete_load(self, keys: Collection[OffloadKey], req_context: ReqContext):
         """Marks previous blocks that were prepared to load as done loading.
 

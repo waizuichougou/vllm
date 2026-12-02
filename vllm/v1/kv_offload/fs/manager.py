@@ -95,6 +95,16 @@ class FSOffloadingManager(OffloadingManager):
         return FSLoadStoreSpec(list(keys))
 
     @override
+    def on_load_failed(
+        self, keys: Collection[OffloadKey], req_context: ReqContext
+    ) -> None:
+        # A failed job may include healthy files. Re-probe the batch on demand
+        # rather than turning every key into a known miss.
+        for key in keys:
+            self._index.pop(key, None)
+        self._fs_lookup.invalidate(keys)
+
+    @override
     def prepare_store(
         self,
         keys: Collection[OffloadKey],

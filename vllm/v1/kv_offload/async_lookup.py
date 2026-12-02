@@ -219,6 +219,14 @@ class AsyncLookupManager(ABC):
                 state.result = result
                 state.phase = LookupPhase.RESOLVED
 
+    def invalidate(self, keys: Collection[OffloadKey]) -> None:
+        """Forget cached verdicts; a later lookup starts a new generation."""
+        for key in keys:
+            state = self._lookup_state.pop(key, None)
+            if state is not None:
+                for req_id in state.request_ids:
+                    self._req_keys[req_id].discard(key)
+
     def mark_miss(self, keys: Collection[OffloadKey]) -> None:
         """Force the cached verdict for `keys` to False after a failed load, so
         the scheduler stops re-issuing the doomed promotion (livelock, #49176).

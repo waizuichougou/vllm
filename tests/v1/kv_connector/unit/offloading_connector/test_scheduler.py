@@ -5613,7 +5613,13 @@ def test_failed_load_ends_or_reruns_its_request(
         generate_store_output([])
     )
     handler.fail_loads = True
-    runner.run(decoded_tokens=[], expected_loaded=expected_loaded)
+    with patch.object(
+        runner.manager, "prepare_load", wraps=runner.manager.prepare_load
+    ) as prepare:
+        runner.run(decoded_tokens=[], expected_loaded=expected_loaded)
+    (prepared_load,) = prepare.call_args_list
+    keys, req_context = prepared_load.args
+    runner.manager.on_load_failed.assert_called_once_with(tuple(keys), req_context)
 
     if not recompute:
         assert request.status == RequestStatus.FINISHED_ERROR

@@ -104,6 +104,22 @@ def test_disk_hit_is_remembered(manager, mapper):
     assert manager.lookup(key, _CTX) is LookupResult.HIT
 
 
+def test_failed_load_rechecks_files_and_allows_repair(manager, mapper):
+    removed, present = _key(1), _key(2)
+    for key in (removed, present):
+        _write_file(mapper, key)
+        assert _resolve(manager, key) is LookupResult.HIT
+
+    os.remove(mapper.get_file_name(removed))
+    manager.on_load_failed([removed, present], _CTX)
+
+    assert _resolve(manager, removed) is LookupResult.MISS
+    assert _resolve(manager, present) is LookupResult.HIT
+    output = manager.prepare_store([removed, present], _CTX, trigger=_TRIGGER)
+    assert output is not None and output.keys_to_store == [removed]
+    manager.on_request_finished(_CTX)
+
+
 def test_in_flight_store_is_pending_and_not_restored(manager):
     """A key whose store is in flight looks up as HIT_PENDING and is not
     handed out to a second store job."""
